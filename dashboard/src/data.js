@@ -1,6 +1,6 @@
-const channelModules = import.meta.glob('/../../data/channels/*.json', { eager: true })
+import grandArchive from '@data/channels/grand-archive.json'
 
-export const channels = Object.values(channelModules).map((m) => m.default)
+export const channels = [grandArchive]
 
 export function getChannel(id) {
   return channels.find((c) => c.id === id)
