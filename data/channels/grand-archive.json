@@ -11,11 +11,11 @@
 
   "skills": [
     {
-      "id": "parse-historical-article",
-      "name": "Parse Historical Article",
-      "description": "Extract clean text and photos from airwar.ru articles",
+      "id": "parse-article",
+      "name": "Parse",
+      "description": "Parse article from airwar.ru — extract clean text with paragraphs and download aircraft photos",
       "prompt": "Parse the article at {{url}}. Extract main text with paragraphs preserved. Download all aircraft photos. Filter: minimum 15 photos, max 50000 characters.",
-      "tags": ["parsing", "research"],
+      "tags": ["parsing"],
       "input_schema": { "url": "string" },
       "output_schema": { "text": "string", "photos": "array", "char_count": "number" },
       "config": { "temperature": 0.3 },
@@ -24,24 +24,11 @@
       "updated_at": "2025-01-20T00:00:00Z"
     },
     {
-      "id": "write-script",
-      "name": "Write Script",
-      "description": "Transform parsed article into a YouTube video script in Ukrainian",
-      "prompt": "Write a YouTube script based on {{article_text}}. Target length: 8-12 minutes. Style: documentary, engaging. Language: Ukrainian. Include intro hook, main narrative, and conclusion.",
-      "tags": ["writing", "script"],
-      "input_schema": { "article_text": "string" },
-      "output_schema": { "script": "string", "estimated_duration": "string" },
-      "config": { "temperature": 0.7 },
-      "version": 2,
-      "created_at": "2025-01-22T00:00:00Z",
-      "updated_at": "2025-03-10T00:00:00Z"
-    },
-    {
       "id": "polish-script",
-      "name": "Polish Script",
-      "description": "Translate and polish script for English voiceover with ElevenLabs TTS",
+      "name": "Polish",
+      "description": "Translate Ukrainian script to natural English, remove propaganda, check historical accuracy, optimize for ElevenLabs TTS",
       "prompt": "Translate {{script}} to natural English. Remove propaganda. Check historical accuracy. Optimize for ElevenLabs TTS naturalness.",
-      "tags": ["translation", "polishing", "tts"],
+      "tags": ["translation", "polishing"],
       "input_schema": { "script": "string" },
       "output_schema": { "polished_script": "string", "notes": "array" },
       "config": { "temperature": 0.5 },
@@ -50,9 +37,9 @@
       "updated_at": "2025-02-01T00:00:00Z"
     },
     {
-      "id": "generate-voiceover",
-      "name": "Generate Voiceover",
-      "description": "Generate TTS voiceover using ElevenLabs API",
+      "id": "text-to-speech",
+      "name": "Text to Speech",
+      "description": "Generate voiceover using ElevenLabs TTS from polished English script",
       "prompt": "Generate voiceover for {{script}} using ElevenLabs. Voice: narrative, male. Speed: normal. Output: MP3.",
       "tags": ["tts", "audio"],
       "input_schema": { "script": "string", "voice_id": "string" },
@@ -63,17 +50,30 @@
       "updated_at": "2025-02-05T00:00:00Z"
     },
     {
-      "id": "create-thumbnail",
-      "name": "Create Thumbnail",
-      "description": "Generate YouTube thumbnail with aircraft photo and text overlay",
-      "prompt": "Create a thumbnail for video '{{title}}'. Use the best aircraft photo. Add title text overlay. Style: dramatic, high contrast.",
-      "tags": ["design", "thumbnail"],
-      "input_schema": { "title": "string", "photo_url": "string" },
-      "output_schema": { "thumbnail_url": "string" },
+      "id": "photo-improve",
+      "name": "Photo Improve",
+      "description": "Upscale and enhance parsed aircraft photos for video quality",
+      "prompt": "Upscale and enhance {{photos}} for YouTube video. Target resolution: 1920x1080 minimum. Improve contrast and sharpness while preserving historical authenticity.",
+      "tags": ["photos", "enhance"],
+      "input_schema": { "photos": "array" },
+      "output_schema": { "improved_photos": "array" },
       "config": {},
       "version": 1,
       "created_at": "2025-02-10T00:00:00Z",
       "updated_at": "2025-02-10T00:00:00Z"
+    },
+    {
+      "id": "capcut-edit",
+      "name": "CapCut",
+      "description": "Assemble final video in CapCut — place photos on timeline, sync with voiceover audio",
+      "prompt": "Create CapCut project with {{audio}} and {{photos}}. Place photos across audio duration. Create cinematic slideshow with transitions.",
+      "tags": ["video", "editing"],
+      "input_schema": { "audio": "string", "photos": "array" },
+      "output_schema": { "project_url": "string" },
+      "config": {},
+      "version": 1,
+      "created_at": "2025-02-15T00:00:00Z",
+      "updated_at": "2025-02-15T00:00:00Z"
     }
   ],
 
@@ -81,20 +81,16 @@
     {
       "id": "standard-video",
       "name": "Standard Video Pipeline",
-      "description": "Full pipeline from article to published video",
+      "description": "Parse → Polish → TTS → Photo Improve → CapCut",
       "steps": [
-        { "step_id": "research", "name": "Research & Parse", "type": "ai", "skill_id": "parse-historical-article", "order": 1 },
-        { "step_id": "script", "name": "Write Script", "type": "ai", "skill_id": "write-script", "order": 2 },
-        { "step_id": "review-script", "name": "Review Script", "type": "review", "skill_id": null, "order": 3 },
-        { "step_id": "polish", "name": "Polish & Translate", "type": "ai", "skill_id": "polish-script", "order": 4 },
-        { "step_id": "voiceover", "name": "Generate Voiceover", "type": "ai", "skill_id": "generate-voiceover", "order": 5 },
-        { "step_id": "edit-video", "name": "Edit Video", "type": "manual", "skill_id": null, "order": 6 },
-        { "step_id": "thumbnail", "name": "Create Thumbnail", "type": "ai", "skill_id": "create-thumbnail", "order": 7 },
-        { "step_id": "final-review", "name": "Final Review", "type": "review", "skill_id": null, "order": 8 },
-        { "step_id": "publish", "name": "Publish", "type": "manual", "skill_id": null, "order": 9 }
+        { "step_id": "parse", "name": "Parse", "type": "ai", "skill_id": "parse-article", "order": 1 },
+        { "step_id": "polish", "name": "Polish", "type": "ai", "skill_id": "polish-script", "order": 2 },
+        { "step_id": "tts", "name": "Text to Speech", "type": "ai", "skill_id": "text-to-speech", "order": 3 },
+        { "step_id": "photo-improve", "name": "Photo Improve", "type": "ai", "skill_id": "photo-improve", "order": 4 },
+        { "step_id": "capcut", "name": "CapCut", "type": "manual", "skill_id": "capcut-edit", "order": 5 }
       ],
       "created_at": "2025-01-25T00:00:00Z",
-      "updated_at": "2025-01-25T00:00:00Z"
+      "updated_at": "2026-03-21T00:00:00Z"
     }
   ],
 
@@ -108,15 +104,11 @@
       "current_step_id": "polish",
       "source_url": "http://airwar.ru/enc/fww2/bf109.html",
       "steps": {
-        "research": { "status": "done", "started_at": "2026-03-01T10:00:00Z", "completed_at": "2026-03-01T10:15:00Z" },
-        "script": { "status": "done", "started_at": "2026-03-01T10:20:00Z", "completed_at": "2026-03-01T11:00:00Z" },
-        "review-script": { "status": "done", "started_at": "2026-03-02T09:00:00Z", "completed_at": "2026-03-02T09:30:00Z" },
+        "parse": { "status": "done", "started_at": "2026-03-01T10:00:00Z", "completed_at": "2026-03-01T10:15:00Z" },
         "polish": { "status": "in_progress", "started_at": "2026-03-03T14:00:00Z" },
-        "voiceover": { "status": "pending" },
-        "edit-video": { "status": "pending" },
-        "thumbnail": { "status": "pending" },
-        "final-review": { "status": "pending" },
-        "publish": { "status": "pending" }
+        "tts": { "status": "pending" },
+        "photo-improve": { "status": "pending" },
+        "capcut": { "status": "pending" }
       },
       "created_at": "2026-03-01T09:00:00Z",
       "updated_at": "2026-03-03T14:00:00Z"
@@ -127,21 +119,17 @@
       "description": "The iconic British fighter that defended the skies over England",
       "status": "done",
       "pipeline_id": "standard-video",
-      "current_step_id": "publish",
+      "current_step_id": "capcut",
       "source_url": "http://airwar.ru/enc/fww2/spitfire5.html",
       "steps": {
-        "research": { "status": "done", "started_at": "2026-02-10T10:00:00Z", "completed_at": "2026-02-10T10:20:00Z" },
-        "script": { "status": "done", "started_at": "2026-02-10T11:00:00Z", "completed_at": "2026-02-10T12:00:00Z" },
-        "review-script": { "status": "done", "started_at": "2026-02-11T09:00:00Z", "completed_at": "2026-02-11T09:15:00Z" },
+        "parse": { "status": "done", "started_at": "2026-02-10T10:00:00Z", "completed_at": "2026-02-10T10:20:00Z" },
         "polish": { "status": "done", "started_at": "2026-02-11T10:00:00Z", "completed_at": "2026-02-11T11:00:00Z" },
-        "voiceover": { "status": "done", "started_at": "2026-02-12T08:00:00Z", "completed_at": "2026-02-12T08:10:00Z" },
-        "edit-video": { "status": "done", "started_at": "2026-02-13T10:00:00Z", "completed_at": "2026-02-15T18:00:00Z" },
-        "thumbnail": { "status": "done", "started_at": "2026-02-16T09:00:00Z", "completed_at": "2026-02-16T09:15:00Z" },
-        "final-review": { "status": "done", "started_at": "2026-02-17T10:00:00Z", "completed_at": "2026-02-17T10:30:00Z" },
-        "publish": { "status": "done", "started_at": "2026-02-18T12:00:00Z", "completed_at": "2026-02-18T12:05:00Z" }
+        "tts": { "status": "done", "started_at": "2026-02-12T08:00:00Z", "completed_at": "2026-02-12T08:10:00Z" },
+        "photo-improve": { "status": "done", "started_at": "2026-02-13T10:00:00Z", "completed_at": "2026-02-13T10:30:00Z" },
+        "capcut": { "status": "done", "started_at": "2026-02-15T10:00:00Z", "completed_at": "2026-02-15T18:00:00Z" }
       },
       "created_at": "2026-02-10T09:00:00Z",
-      "updated_at": "2026-02-18T12:05:00Z"
+      "updated_at": "2026-02-15T18:00:00Z"
     },
     {
       "id": "vid_il2-sturmovik",
@@ -149,18 +137,14 @@
       "description": "The most produced military aircraft in history",
       "status": "idea",
       "pipeline_id": "standard-video",
-      "current_step_id": "research",
+      "current_step_id": "parse",
       "source_url": "http://airwar.ru/enc/aww2/il2.html",
       "steps": {
-        "research": { "status": "pending" },
-        "script": { "status": "pending" },
-        "review-script": { "status": "pending" },
+        "parse": { "status": "pending" },
         "polish": { "status": "pending" },
-        "voiceover": { "status": "pending" },
-        "edit-video": { "status": "pending" },
-        "thumbnail": { "status": "pending" },
-        "final-review": { "status": "pending" },
-        "publish": { "status": "pending" }
+        "tts": { "status": "pending" },
+        "photo-improve": { "status": "pending" },
+        "capcut": { "status": "pending" }
       },
       "created_at": "2026-03-20T15:00:00Z",
       "updated_at": "2026-03-20T15:00:00Z"
